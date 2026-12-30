@@ -1,0 +1,11 @@
+{
+  "server_host": "127.0.0.1",
+  "tcp_port": 9000,
+  "udp_port": 9001,
+  "machine_id": "LAB-A101-PC01",
+  "lab_room": "LAB-A101",
+  "heartbeat_interval": 2.0,
+  "metrics_interval": 5.0,
+  "quiet": false
+}
+

@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: lab-computer-monitor
+    runtime: python
+    plan: free
+    region: singapore
+    buildCommand: pip install -r requirements.txt
+    startCommand: python -m server.main --quiet-packets
+    healthCheckPath: /api/overview
+    envVars:
+      - key: DEMO_AGENTS
+        value: "4"
+      - key: AUTH_TOKEN
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false

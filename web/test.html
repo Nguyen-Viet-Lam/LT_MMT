@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Trải nghiệm &amp; Kiểm thử qua QR — Lab Computer Status Monitor</title>
+  <link rel="stylesheet" href="/styles.css" />
+  <style>
+    .mobile-wrap {
+      max-width: 680px;
+      margin: 0 auto;
+      padding: 12px 12px 40px;
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .mobile-header {
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      position: sticky;
+      top: 0;
+      z-index: 25;
+    }
+    .mh-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .mh-user {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .mh-avatar {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.35), rgba(16, 185, 129, 0.35));
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      font-size: 14px;
+      flex-shrink: 0;
+    }
+    .mh-title {
+      font-size: 14.5px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .mh-sub {
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+    .mh-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .conn-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: rgba(16, 185, 129, 0.16);
+      border: 1px solid rgba(52, 211, 153, 0.42);
+      color: #6ee7b7;
+    }
+    .conn-pill.offline {
+      background: rgba(239, 68, 68, 0.18);
+      border-color: rgba(248, 113, 113, 0.45);
+      color: #fda4af;
+    }
+    .rtt-badge {
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.35);
+      font-size: 11px;
+      color: #fde68a;
+    }
+    .icon-action {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .icon-action.danger {
+      background: rgba(239, 68, 68, 0.2);
+      border-color: rgba(248, 113, 113, 0.48);
+      color: #fda4af;
+    }
+    .icon-action.active {
+      background: rgba(56, 189, 248, 0.24);
+      border-color: rgba(56, 189, 248, 0.55);
+      color: #7dd3fc;
+    }
+    .mobile-card {
+      border-radius: 18px;
+      padding: 15px 16px;
+    }
+    .mobile-card h2 {
+      margin: 0 0 6px;
+      font-size: 15.5px;
+    }
+    .mode-switch {
+      display: flex;
+      gap: 6px;
+      padding: 4px;
+      border-radius: 14px;
+    }
+    .mode-switch button {
+      flex: 1;
+      padding: 9px 10px;
+      font-size: 13px;
+    }
+    .mini-kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .mini-kpi {
+      background: rgba(6, 10, 22, 0.55);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 12px;
+      padding: 9px 8px;
+      text-align: center;
+    }
+    .mini-kpi strong {
+      display: block;
+      font-size: 19px;
+      margin-top: 2px;
+    }
+    .mini-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .mini-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 13px;
+      background: rgba(6, 10, 22, 0.55);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+    }
+    .console-box {
+      background: rgba(3, 7, 16, 0.86);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      border-radius: 14px;
+      padding: 10px 12px;
+      font-size: 11.5px;
+      max-height: 170px;
+      overflow-y: auto;
+      line-height: 1.5;
+    }
+    .field-label {
+      display: block;
+      font-size: 12px;
+      color: var(--muted);
+      margin: 10px 0 5px;
+    }
+    .full-input {
+      width: 100%;
+    }
+    .btn-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+    }
+    .btn-primary-glass {
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.88), rgba(5, 150, 105, 0.92));
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      color: #fff;
+      padding: 10px 16px;
+    }
+    .btn-stop-glass {
+      background: linear-gradient(135deg, rgba(239, 68, 68, 0.85), rgba(225, 29, 72, 0.9));
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      color: #fff;
+      padding: 10px 16px;
+    }
+    .feedback-msg {
+      margin-top: 10px;
+      font-size: 12.5px;
+      padding: 9px 12px;
+      border-radius: 10px;
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+    @media (max-width: 520px) {
+      .mini-kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="ambient-grid"></div>
+  </div>
+
+  <header class="glass-bar mobile-header">
+    <div class="mh-top">
+      <div class="mh-user">
+        <div class="mh-avatar" id="avatarInitial">SV</div>
+        <div style="min-width:0;">
+          <h1 class="mh-title" style="margin:0;">Trải nghiệm &amp; Kiểm thử qua QR</h1>
+          <div class="mh-sub mono" id="deviceSubLabel">Lab Computer Status Monitor</div>
+        </div>
+      </div>
+      <a href="/" class="btn btn-xs glass-btn" style="text-decoration:none;flex-shrink:0;">Dashboard PC</a>
+    </div>
+
+    <div class="mh-controls">
+      <div class="conn-pill offline" id="connPill">
+        <span class="dot dot-warn" id="connDot"></span>
+        <span id="connText">Chờ kiểm thử</span>
+        <span class="rtt-badge mono tabular" id="rttBadge">-- ms</span>
+      </div>
+      <button type="button" id="quickDisconnectBtn" class="icon-action" title="Bật / Ngắt gửi Heartbeat từ điện thoại">
+        &#x23FB;
+      </button>
+      <button type="button" id="soundBtn" class="icon-action" title="Bật/tắt âm thanh cảnh báo">
+        &#x1F508;
+      </button>
+      <button type="button" id="consoleBtn" class="icon-action" title="Xem nhật ký gói tin mạng">
+        &gt;_
+      </button>
+      <span class="muted mono" id="sseMiniState" style="margin-left:auto;font-size:11.5px;">SSE: Đang nối...</span>
+    </div>
+  </header>
+
+  <main class="mobile-wrap">
+    <!-- Collapsible Network Console -->
+    <section id="consolePanel" class="console-box mono hidden"></section>
+
+    <!-- Mode Switcher -->
+    <div class="mode-switch glass-panel">
+      <button type="button" id="tabLiveBtn" class="btn-tab active">Theo dõi phòng Lab (Live)</button>
+      <button type="button" id="tabTestBtn" class="btn-tab">Gửi Heartbeat &amp; Test lỗi</button>
+    </div>
+
+    <!-- VIEW 1: LIVE LAB STATUS & ALERTS (DEFAULT WHEN OPENING QR) -->
+    <div id="liveView" style="display:flex;flex-direction:column;gap:12px;">
+      <section class="glass-panel mobile-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
+          <h2 style="margin:0;">Trạng thái phòng Lab thời gian thực</h2>
+          <a href="/api/alerts/export.csv" download="lab_alerts.csv" class="btn btn-xs glass-btn" style="text-decoration:none;">Xuất CSV</a>
+        </div>
+        <div class="mini-kpi-grid">
+          <div class="mini-kpi"><span class="muted">Tổng máy</span><strong id="tTotal">0</strong></div>
+          <div class="mini-kpi"><span class="muted">Online</span><strong id="tOnline" style="color:var(--online)">0</strong></div>
+          <div class="mini-kpi"><span class="muted">Cảnh báo</span><strong id="tWarn" style="color:var(--warn)">0</strong></div>
+          <div class="mini-kpi"><span class="muted">Offline</span><strong id="tOffline" style="color:var(--offline)">0</strong></div>
+        </div>
+      </section>
+
+      <section class="glass-panel mobile-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+          <h2 style="margin:0;">Danh sách máy trạm</h2>
+          <span class="count-badge tabular" id="mobileSummaryBadge">0 máy</span>
+        </div>
+        <div id="mobileMachineList" class="mini-list">
+          <div class="muted">Đang tải dữ liệu từ Server...</div>
+        </div>
+      </section>
+
+      <section class="glass-panel mobile-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+          <h2 style="margin:0;">Cảnh báo ngoại tuyến &amp; sự cố</h2>
+          <button type="button" id="mAckBtn" class="btn btn-xs glass-btn">Xác nhận</button>
+        </div>
+        <div id="mobileAlertList" class="mini-list">
+          <div class="muted">Chưa có cảnh báo sự cố nào.</div>
+        </div>
+      </section>
+    </div>
+
+    <!-- VIEW 2: REAL MOBILE HEARTBEAT & FAULT TEST -->
+    <div id="testView" class="hidden" style="display:flex;flex-direction:column;gap:12px;">
+      <section class="glass-panel mobile-card">
+        <h2>1. Điện thoại tham gia mạng giám sát</h2>
+        <p class="muted" style="margin:0 0 8px;">
+          Nhập tên bạn rồi bấm <strong>Bắt đầu gửi Heartbeat</strong>: điện thoại gửi tín hiệu sống mỗi 2.5s kèm độ trễ <strong>RTT (ms)</strong> thật về Server.
+          Sau đó bấm <strong>Ngắt kết nối</strong> để thử Watchdog báo <strong>OFFLINE</strong> sau 12s, rồi bấm nối lại để xem <strong>RECOVERED</strong>.
+        </p>
+
+        <label class="field-label" for="deviceNameInput">Tên hiển thị của bạn / thiết bị</label>
+        <input type="text" id="deviceNameInput" class="input glass-input full-input" maxlength="28" placeholder="Ví dụ: SV-Nam-Phone" />
+
+        <div id="realHwInfo" class="muted mono" style="margin-top:8px;font-size:12px;"></div>
+
+        <div class="btn-row">
+          <button type="button" id="toggleProbeBtn" class="btn btn-primary-glass">Bắt đầu gửi Heartbeat</button>
+        </div>
+        <div id="probeStatusBox" class="feedback-msg mono">Chưa gửi — bấm nút phía trên để điện thoại tham gia kiểm thử.</div>
+      </section>
+
+      <section class="glass-panel mobile-card">
+        <h2>2. Báo sự cố máy bàn phòng Lab</h2>
+        <label class="field-label" for="issueMachineSelect">Chọn máy đang giám sát</label>
+        <select id="issueMachineSelect" class="select glass-input full-input">
+          <option value="PC-LAB01">PC-LAB01</option>
+        </select>
+
+        <label class="field-label" for="issueNoteInput">Mô tả ngắn sự cố</label>
+        <input type="text" id="issueNoteInput" class="input glass-input full-input" placeholder="Ví dụ: Mất kết nối mạng LAN" />
+
+        <div class="btn-row">
+          <button type="button" class="btn btn-xs glass-btn issue-preset" data-note="Đứt cáp / mất kết nối mạng LAN">Mất mạng LAN</button>
+          <button type="button" class="btn btn-xs glass-btn issue-preset" data-note="Máy bị treo cứng không thao tác được">Máy treo</button>
+          <button type="button" class="btn btn-xs glass-btn issue-preset" data-note="Máy tắt nguồn đột ngột">Mất nguồn</button>
+        </div>
+
+        <div class="btn-row">
+          <button type="button" id="sendIssueBtn" class="btn btn-primary-glass">Gửi phản ánh tới Server</button>
+        </div>
+        <div id="issueFeedback" class="feedback-msg hidden"></div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    (() => {
+      "use strict";
+      const avatarInitial = document.getElementById("avatarInitial");
+      const deviceSubLabel = document.getElementById("deviceSubLabel");
+      const connPill = document.getElementById("connPill");
+      const connDot = document.getElementById("connDot");
+      const connText = document.getElementById("connText");
+      const rttBadge = document.getElementById("rttBadge");
+      const sseMiniState = document.getElementById("sseMiniState");
+
+      const quickDisconnectBtn = document.getElementById("quickDisconnectBtn");
+      const soundBtn = document.getElementById("soundBtn");
+      const consoleBtn = document.getElementById("consoleBtn");
+      const consolePanel = document.getElementById("consolePanel");
+
+      const tabLiveBtn = document.getElementById("tabLiveBtn");
+      const tabTestBtn = document.getElementById("tabTestBtn");
+      const liveView = document.getElementById("liveView");
+      const testView = document.getElementById("testView");
+
+      const deviceInput = document.getElementById("deviceNameInput");
+      const realHwInfo = document.getElementById("realHwInfo");
+      const toggleProbeBtn = document.getElementById("toggleProbeBtn");
+      const probeBox = document.getElementById("probeStatusBox");
+
+      const issueSelect = document.getElementById("issueMachineSelect");
+      const issueNote = document.getElementById("issueNoteInput");
+      const sendIssueBtn = document.getElementById("sendIssueBtn");
+      const issueFeedback = document.getElementById("issueFeedback");
+
+      const tTotal = document.getElementById("tTotal");
+      const tOnline = document.getElementById("tOnline");
+      const tWarn = document.getElementById("tWarn");
+      const tOffline = document.getElementById("tOffline");
+      const mAckBtn = document.getElementById("mAckBtn");
+      const alertListEl = document.getElementById("mobileAlertList");
+      const listEl = document.getElementById("mobileMachineList");
+      const summaryBadge = document.getElementById("mobileSummaryBadge");
+
+      const savedName = localStorage.getItem("lm_qr_name") || `QR-${Math.floor(100 + Math.random() * 899)}`;
+      deviceInput.value = savedName;
+
+      const params = new URLSearchParams(window.location.search);
+      const reportTarget = params.get("report");
+
+      const machinesMap = new Map();
+      let alertsArr = [];
+      let probeTimer = null;
+      let seq = 0;
+      let lastRtt = null;
+      let soundOn = false;
+      let audioCtx = null;
+
+      function esc(s) {
+        return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+      }
+
+      function addLog(msg) {
+        const ts = new Date().toLocaleTimeString("vi-VN", { hour12: false });
+        const line = document.createElement("div");
+        line.textContent = `[${ts}] ${msg}`;
+        consolePanel.prepend(line);
+        while (consolePanel.children.length > 25) {
+          consolePanel.removeChild(consolePanel.lastChild);
+        }
+      }
+
+      function updateIdentityHeader() {
+        const name = (deviceInput.value || "").trim() || savedName;
+        avatarInitial.textContent = name.slice(0, 2).toUpperCase();
+        deviceSubLabel.textContent = `${name} • ${navigator.hardwareConcurrency || "?"} CPU threads`;
+      }
+      updateIdentityHeader();
+      deviceInput.addEventListener("input", updateIdentityHeader);
+
+      const hwCores = navigator.hardwareConcurrency ? `${navigator.hardwareConcurrency} luồng CPU` : "Không rõ CPU";
+      const hwMem = navigator.deviceMemory ? ` • ~${navigator.deviceMemory} GB RAM` : "";
+      realHwInfo.textContent = `Thông số thật trình duyệt cung cấp: ${hwCores}${hwMem} (gửi Heartbeat + RTT thật)`;
+
+      if (reportTarget) {
+        tabTestBtn.classList.add("active");
+        tabLiveBtn.classList.remove("active");
+        testView.classList.remove("hidden");
+        liveView.classList.add("hidden");
+      }
+
+      tabLiveBtn.addEventListener("click", () => {
+        tabLiveBtn.classList.add("active");
+        tabTestBtn.classList.remove("active");
+        liveView.classList.remove("hidden");
+        testView.classList.add("hidden");
+      });
+
+      tabTestBtn.addEventListener("click", () => {
+        tabTestBtn.classList.add("active");
+        tabLiveBtn.classList.remove("active");
+        testView.classList.remove("hidden");
+        liveView.classList.add("hidden");
+      });
+
+      consoleBtn.addEventListener("click", () => {
+        consolePanel.classList.toggle("hidden");
+        consoleBtn.classList.toggle("active", !consolePanel.classList.contains("hidden"));
+      });
+
+      soundBtn.addEventListener("click", () => {
+        soundOn = !soundOn;
+        soundBtn.classList.toggle("active", soundOn);
+        soundBtn.innerHTML = soundOn ? "&#x1F50A;" : "&#x1F508;";
+        if (soundOn) playBeep();
+      });
+
+      function playBeep() {
+        try {
+          if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = "sine";
+          osc.frequency.value = 780;
+          gain.gain.setValueAtTime(0.06, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.16);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start();
+          osc.stop(audioCtx.currentTime + 0.16);
+        } catch (_e) {}
+      }
+
+      async function sendHeartbeat() {
+        const deviceId = (deviceInput.value || "").trim() || savedName;
+        localStorage.setItem("lm_qr_name", deviceId);
+        seq += 1;
+        const t0 = performance.now();
+        try {
+          const resp = await fetch("/api/probe", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              device_id: deviceId,
+              seq,
+              rtt_ms: lastRtt,
+            }),
+          });
+          lastRtt = Math.round((performance.now() - t0) * 10) / 10;
+          if (resp.ok) {
+            const data = await resp.json();
+            connPill.classList.remove("offline");
+            connDot.className = "dot dot-ok";
+            connText.textContent = "Online";
+            rttBadge.textContent = `${lastRtt} ms`;
+            probeBox.textContent = `ONLINE • ${deviceId} (${data.machine.ip_address}) • Heartbeat #${seq} • RTT ${lastRtt} ms`;
+            addLog(`TX HEARTBEAT #${seq} -> ACK (RTT=${lastRtt}ms)`);
+          } else if (resp.status === 429) {
+            const data = await resp.json();
+            probeBox.textContent = data.error || "Đang giới hạn tần suất (HTTP 429).";
+            addLog("WARN 429 Rate Limit từ Server");
+          }
+        } catch (_e) {
+          connPill.classList.add("offline");
+          connDot.className = "dot dot-danger";
+          connText.textContent = "Lỗi mạng";
+          probeBox.textContent = "Mất kết nối tới Server — đang tự thử lại...";
+          addLog(`ERROR HEARTBEAT #${seq} (mất kết nối)`);
+        }
+      }
+
+      function setProbeRunning(running) {
+        if (running) {
+          if (probeTimer) return;
+          deviceInput.disabled = true;
+          toggleProbeBtn.textContent = "Ngắt kết nối (Test Offline 12s)";
+          toggleProbeBtn.className = "btn btn-stop-glass";
+          quickDisconnectBtn.classList.add("danger");
+          sendHeartbeat();
+          probeTimer = setInterval(sendHeartbeat, 2500);
+        } else {
+          const hadSent = seq > 0;
+          if (probeTimer) {
+            clearInterval(probeTimer);
+            probeTimer = null;
+          }
+          deviceInput.disabled = false;
+          toggleProbeBtn.textContent = hadSent ? "Kết nối lại ngay (RECOVERED)" : "Bắt đầu gửi Heartbeat";
+          toggleProbeBtn.className = "btn btn-primary-glass";
+          quickDisconnectBtn.classList.remove("danger");
+          connPill.classList.add("offline");
+          connDot.className = hadSent ? "dot dot-danger" : "dot dot-warn";
+          connText.textContent = hadSent ? "Đã ngắt thử" : "Chờ kiểm thử";
+          probeBox.textContent = hadSent
+            ? "Đã ngừng gửi Heartbeat. Sau ~12 giây Server sẽ phát cảnh báo OFFLINE!"
+            : "Chưa gửi — bấm nút phía trên để điện thoại tham gia kiểm thử.";
+          if (hadSent) {
+            addLog("USER STOP — chờ Watchdog chuyển DELAYED (7s) -> OFFLINE (12s)");
+          }
+        }
+      }
+
+      toggleProbeBtn.addEventListener("click", () => setProbeRunning(!probeTimer));
+      quickDisconnectBtn.addEventListener("click", () => setProbeRunning(!probeTimer));
+
+      setProbeRunning(false);
+
+      document.querySelectorAll(".issue-preset").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          issueNote.value = btn.getAttribute("data-note") || "";
+        });
+      });
+
+      sendIssueBtn.addEventListener("click", async () => {
+        const machineId = issueSelect.value;
+        const reporter = (deviceInput.value || "").trim() || "Khách QR";
+        const note = (issueNote.value || "").trim() || "Báo sự cố thiết bị phòng Lab";
+        try {
+          const resp = await fetch("/api/report-issue", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ machine_id: machineId, reporter, note }),
+          });
+          const data = await resp.json();
+          issueFeedback.classList.remove("hidden");
+          if (resp.ok) {
+            issueFeedback.textContent = `Đã gửi phản ánh cho máy ${machineId} lên Dashboard!`;
+            addLog(`ISSUE REPORT -> ${machineId}: ${note}`);
+            issueNote.value = "";
+          } else {
+            issueFeedback.textContent = data.error || "Không gửi được phản ánh.";
+            addLog(`BLOCKED (${resp.status}) -> ${data.error || "Rate limit"}`);
+          }
+        } catch (_e) {
+          issueFeedback.classList.remove("hidden");
+          issueFeedback.textContent = "Không gửi được phản ánh (kiểm tra kết nối mạng).";
+        }
+      });
+
+      mAckBtn.addEventListener("click", async () => {
+        await fetch("/api/alerts/ack", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: "{}",
+        });
+      });
+
+      function renderAll() {
+        const machines = Array.from(machinesMap.values());
+        const rank = { OFFLINE: 0, DELAYED: 1, ONLINE: 2 };
+        machines.sort((a, b) => (rank[a.status] ?? 3) - (rank[b.status] ?? 3) || a.machine_id.localeCompare(b.machine_id));
+
+        const online = machines.filter((m) => m.status === "ONLINE").length;
+        const delayed = machines.filter((m) => m.status === "DELAYED").length;
+        const warned = machines.filter((m) => (m.warnings || []).length > 0 && m.status !== "OFFLINE").length;
+        const offline = machines.filter((m) => m.status === "OFFLINE").length;
+
+        tTotal.textContent = String(machines.length);
+        tOnline.textContent = String(online);
+        tWarn.textContent = String(delayed + warned);
+        tOffline.textContent = String(offline);
+        summaryBadge.textContent = `${online} Online • ${offline} Offline`;
+
+        const currentVal = reportTarget || issueSelect.value;
+        if (machines.length) {
+          issueSelect.innerHTML = machines
+            .map((m) => `<option value="${esc(m.machine_id)}">${esc(m.machine_id)} (${esc(m.lab_room)})</option>`)
+            .join("");
+          if (machines.some((m) => m.machine_id === currentVal)) {
+            issueSelect.value = currentVal;
+          }
+        }
+
+        listEl.innerHTML = machines.length
+          ? machines
+              .map((m) => {
+                const isQr = m.lab_room === "MOBILE-QR";
+                const metricsLine = isQr
+                  ? `RTT ${m.udp_rtt_ms != null ? m.udp_rtt_ms + " ms" : "--"}`
+                  : `CPU ${Number(m.cpu_percent || 0).toFixed(0)}% • RAM ${Number(m.ram_percent || 0).toFixed(0)}% • Disk ${Number(m.disk_percent || 0).toFixed(0)}%`;
+                return `
+                  <div class="mini-row">
+                    <div>
+                      <strong>${esc(m.machine_id)}</strong>
+                      <div class="muted mono">${esc(m.lab_room)} &bull; ${esc(m.ip_address)}</div>
+                    </div>
+                    <div style="text-align:right;">
+                      <span class="status-badge status-${esc(m.status)}">${esc(m.status)}</span>
+                      <div class="muted mono">${metricsLine}</div>
+                    </div>
+                  </div>`;
+              })
+              .join("")
+          : '<div class="muted">Chưa có máy trạm nào kết nối.</div>';
+
+        alertListEl.innerHTML = alertsArr.length
+          ? alertsArr
+              .slice(0, 8)
+              .map(
+                (a) => `
+              <div class="alert-item alert-${esc(a.severity)} ${a.acknowledged ? "alert-acked" : ""}">
+                <div class="alert-top">
+                  <span class="mono"><strong>[${esc(a.category)}]</strong> ${esc(a.machine_id)}</span>
+                </div>
+                <div class="alert-msg">${esc(a.message)}</div>
+              </div>`
+              )
+              .join("")
+          : '<div class="muted">Chưa có cảnh báo sự cố nào.</div>';
+      }
+
+      const source = new EventSource("/api/events");
+      source.addEventListener("open", () => {
+        sseMiniState.textContent = "SSE: Trực tiếp";
+      });
+      source.addEventListener("error", () => {
+        sseMiniState.textContent = "SSE: Đang nối lại...";
+      });
+      source.addEventListener("init", (ev) => {
+        const data = JSON.parse(ev.data);
+        machinesMap.clear();
+        (data.machines || []).forEach((m) => machinesMap.set(m.machine_id, m));
+        alertsArr = data.alerts || [];
+        renderAll();
+      });
+      source.addEventListener("machine_update", (ev) => {
+        const m = JSON.parse(ev.data);
+        machinesMap.set(m.machine_id, m);
+        renderAll();
+      });
+      source.addEventListener("machine_removed", (ev) => {
+        const { machine_id } = JSON.parse(ev.data);
+        machinesMap.delete(machine_id);
+        renderAll();
+      });
+      source.addEventListener("alert", (ev) => {
+        const al = JSON.parse(ev.data);
+        alertsArr.unshift(al);
+        if (alertsArr.length > 30) alertsArr.pop();
+        if (soundOn && al.severity === "critical") playBeep();
+        renderAll();
+      });
+      source.addEventListener("alerts_acknowledged", () => {
+        alertsArr.forEach((a) => {
+          a.acknowledged = true;
+        });
+        renderAll();
+      });
+    })();
+  </script>
+</body>
+</html>

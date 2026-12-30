@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lab Computer Status Monitor — Giám sát máy trạm phòng Lab</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <!-- Ambient liquid-glass backdrop light orbs -->
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+    <div class="ambient-grid"></div>
+  </div>
+
+  <header class="topbar glass-bar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="2" y="3" width="20" height="14" rx="3" />
+          <path d="M8 21h8" />
+          <path d="M12 17v4" />
+          <path d="M6 10h3l2-3 2 6 2-3h3" />
+        </svg>
+      </div>
+      <div>
+        <h1>Lab Computer Status Monitor</h1>
+        <p class="subtitle">Giao thức LMP v1 &bull; TCP Metrics + UDP Heartbeat &bull; Phát hiện ngoại tuyến thời gian thực</p>
+      </div>
+    </div>
+
+    <div class="topbar-actions">
+      <div class="pill glass-pill" id="sseStatusPill">
+        <span class="dot dot-warn" id="sseDot"></span>
+        <span id="sseStatusText">Đang kết nối...</span>
+      </div>
+      <div class="pill glass-pill tabular" id="sseClientsPill" title="Số thiết bị đang mở Dashboard theo dõi trực tiếp">Đang xem: 1</div>
+      <div class="pill glass-pill mono" id="serverUptimePill" title="Thời gian hoạt động của Server">Uptime: 00:00:00</div>
+      <button class="btn glass-btn" id="qrModalBtn" type="button" title="Hiển thị mã QR để cả lớp hoặc điện thoại quét test trực tiếp">
+        Quét mã QR
+      </button>
+      <button class="btn glass-btn" id="settingsModalBtn" type="button" title="Cấu hình cảnh báo ngoài giờ / Webhook khi không có người trực">
+        Ngoài giờ / Webhook
+      </button>
+      <button class="btn glass-btn" id="soundToggleBtn" type="button" title="Bật/tắt âm thanh cảnh báo khi có máy ngoại tuyến">
+        Âm thanh cảnh báo: TẮT
+      </button>
+    </div>
+  </header>
+
+  <section class="offline-banner glass-danger hidden" id="offlineBanner" role="alert">
+    <div class="offline-banner-left">
+      <span class="banner-badge">CẢNH BÁO NGOẠI TUYẾN</span>
+      <span id="offlineBannerText"></span>
+    </div>
+    <button class="btn btn-danger-outline" id="filterOfflineBtn" type="button">Lọc máy ngoại tuyến</button>
+  </section>
+
+  <main class="container">
+    <!-- KPI Row -->
+    <section class="kpi-grid">
+      <div class="kpi-card glass-panel kpi-total">
+        <div class="kpi-top">
+          <span class="kpi-label">Tổng máy trạm</span>
+          <span class="kpi-icon kpi-icon-blue" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M7 20h10M12 16v4"/></svg>
+          </span>
+        </div>
+        <strong class="kpi-value tabular" id="kpiTotal">0</strong>
+        <span class="kpi-sub" id="kpiRooms">0 phòng lab</span>
+      </div>
+
+      <div class="kpi-card glass-panel kpi-online">
+        <div class="kpi-top">
+          <span class="kpi-label">Trực tuyến (Online)</span>
+          <span class="kpi-icon kpi-icon-green" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+          </span>
+        </div>
+        <strong class="kpi-value tabular" id="kpiOnline">0</strong>
+        <span class="kpi-sub" id="kpiAvgLoad">CPU TB: 0% &bull; RAM TB: 0%</span>
+      </div>
+
+      <div class="kpi-card glass-panel kpi-warn">
+        <div class="kpi-top">
+          <span class="kpi-label">Chậm / Quá tải</span>
+          <span class="kpi-icon kpi-icon-amber" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          </span>
+        </div>
+        <strong class="kpi-value tabular" id="kpiWarn">0</strong>
+        <span class="kpi-sub" id="kpiWarnSub">Trễ heartbeat hoặc quá tải tài nguyên</span>
+      </div>
+
+      <div class="kpi-card glass-panel kpi-offline">
+        <div class="kpi-top">
+          <span class="kpi-label">Ngoại tuyến (Offline)</span>
+          <span class="kpi-icon kpi-icon-red" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="m15 9-6 6M9 9l6 6"/></svg>
+          </span>
+        </div>
+        <strong class="kpi-value tabular" id="kpiOffline">0</strong>
+        <span class="kpi-sub" id="kpiAlertsUnacked">0 cảnh báo chưa xác nhận</span>
+      </div>
+
+      <div class="kpi-card glass-panel kpi-net">
+        <div class="kpi-top">
+          <span class="kpi-label">Lưu lượng TCP / UDP</span>
+          <span class="kpi-icon kpi-icon-cyan" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17 17 7M7 7h10v10"/></svg>
+          </span>
+        </div>
+        <strong class="kpi-value tabular mono" id="kpiPackets">0 / 0</strong>
+        <span class="kpi-sub tabular mono" id="kpiBytes">TCP 0 KB &bull; UDP 0 KB</span>
+      </div>
+    </section>
+
+    <!-- Main Split -->
+    <div class="workspace">
+      <!-- Left: Machines List / Grid -->
+      <section class="panel glass-panel machines-panel">
+        <div class="panel-header">
+          <div class="panel-title-group">
+            <h2>Danh sách máy trạm</h2>
+            <span class="count-badge tabular" id="visibleMachineCount">0 máy</span>
+          </div>
+
+          <div class="toolbar">
+            <input
+              type="search"
+              id="searchInput"
+              class="input glass-input"
+              placeholder="Tìm tên máy, IP..."
+              autocomplete="off"
+            />
+            <select id="roomFilter" class="select glass-input">
+              <option value="ALL">Tất cả phòng</option>
+            </select>
+            <select id="statusFilter" class="select glass-input">
+              <option value="ALL">Tất cả trạng thái</option>
+              <option value="ONLINE">Online</option>
+              <option value="DELAYED">Chậm (Delayed)</option>
+              <option value="OFFLINE">Ngoại tuyến (Offline)</option>
+              <option value="WARN">Cảnh báo tài nguyên</option>
+            </select>
+            <div class="view-switch glass-switch">
+              <button type="button" class="btn-tab active" id="viewTableBtn">Bảng</button>
+              <button type="button" class="btn-tab" id="viewGridBtn">Sơ đồ</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="machinesTableWrap" class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Máy trạm</th>
+                <th>Trạng thái</th>
+                <th>CPU</th>
+                <th>RAM</th>
+                <th>Ổ đĩa</th>
+                <th>Heartbeat / RTT</th>
+                <th>Cập nhật cuối</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="machinesTableBody"></tbody>
+          </table>
+        </div>
+
+        <div id="machinesGridWrap" class="machine-grid hidden"></div>
+
+        <div id="machinesEmptyState" class="empty-state hidden">
+          Chưa có máy trạm nào kết nối hoặc không khớp bộ lọc. Hãy khởi chạy <code>agent.py</code> hoặc <code>simulate_lab.py</code>.
+        </div>
+      </section>
+
+      <!-- Right: Inspector + Alerts + Packet Trace -->
+      <aside class="side-column">
+        <!-- Machine Detail Panel -->
+        <section class="panel glass-panel detail-panel">
+          <div class="panel-header">
+            <h2 id="detailTitle">Chi tiết máy trạm</h2>
+            <span class="mono muted" id="detailSubtitle">Chọn một máy để xem biểu đồ</span>
+          </div>
+          <div id="detailBody" class="detail-body">
+            <div class="empty-state small">Nhấp vào một máy trạm trong danh sách để theo dõi biểu đồ CPU/RAM/Disk và phân vùng ổ đĩa.</div>
+          </div>
+        </section>
+
+        <!-- Bottom Tabbed Panel: Alerts & Packet Inspector -->
+        <section class="panel glass-panel logs-panel">
+          <div class="panel-header">
+            <div class="tab-bar glass-switch">
+              <button type="button" class="btn-tab active" id="tabAlertsBtn">
+                Cảnh báo <span class="mini-badge hidden" id="alertBadge">0</span>
+              </button>
+              <button type="button" class="btn-tab" id="tabPacketsBtn">
+                Gói tin TCP/UDP
+              </button>
+            </div>
+            <div style="display:flex;gap:6px;align-items:center;">
+              <a href="/api/alerts/export.csv" download="lab_alerts.csv" class="btn btn-xs glass-btn" style="text-decoration:none;">Xuất CSV</a>
+              <button type="button" class="btn btn-xs glass-btn" id="ackAllBtn">Xác nhận tất cả</button>
+            </div>
+          </div>
+
+          <div id="alertsTab" class="scroll-feed"></div>
+          <div id="packetsTab" class="scroll-feed hidden"></div>
+        </section>
+      </aside>
+    </div>
+  </main>
+
+  <!-- Modal: QR Code Classroom Live Test -->
+  <div id="qrModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="qrModalTitle">
+    <div class="modal-card glass-panel">
+      <div class="modal-head">
+        <h3 id="qrModalTitle">Quét mã QR để mọi người cùng Test (Public / LAN)</h3>
+        <button type="button" class="btn-icon close-modal-btn" data-close="qrModal">&#10005;</button>
+      </div>
+      <div class="modal-body">
+        <div class="modal-controls">
+          <label class="muted">Nguồn link Server (Cloud hoặc LAN):</label>
+          <select id="qrIpSelect" class="select glass-input"></select>
+          <div id="qrCustomUrlWrap" class="hidden" style="margin-top:4px;">
+            <label class="muted" for="qrCustomUrlInput">Dán link Public (Render / ngrok / Cloudflare):</label>
+            <input type="url" id="qrCustomUrlInput" class="input glass-input" style="width:100%;margin-top:4px;" placeholder="https://lab-monitor.onrender.com" />
+          </div>
+          <label class="muted">Chế độ mã QR:</label>
+          <select id="qrModeSelect" class="select glass-input">
+            <option value="/test">Trang Test trên điện thoại (/test)</option>
+            <option value="/">Xem Dashboard trực tiếp (/)</option>
+            <option value="/test?report=PC-LAB01">QR dán bàn máy báo sự cố</option>
+          </select>
+        </div>
+        <div class="qr-frame">
+          <img id="qrSvgImage" alt="QR Code Lab Monitor" width="240" height="240" />
+        </div>
+        <div class="qr-url mono" id="qrTargetUrl">http://127.0.0.1:8080/test</div>
+        <p class="muted" style="text-align:center;margin:8px 0 0;">
+          Nếu đã deploy lên Cloud (hoặc bật <code>ngrok</code>), ai cũng có thể quét mã từ 4G hoặc Wi-Fi bất kỳ để gửi Heartbeat, đo RTT và phản ánh sự cố trực tiếp.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Unattended Mode & Webhook Settings -->
+  <div id="settingsModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
+    <div class="modal-card glass-panel">
+      <div class="modal-head">
+        <h3 id="settingsModalTitle">Xử lý khi không có người trực &amp; Webhook</h3>
+        <button type="button" class="btn-icon close-modal-btn" data-close="settingsModal">&#10005;</button>
+      </div>
+      <div class="modal-body">
+        <div class="unattended-box">
+          <strong>Cơ chế tự động vận hành ngoài giờ (24/7):</strong>
+          <ul>
+            <li><strong>Đẩy cảnh báo qua Webhook:</strong> Tự gửi tin nhắn sang Discord / Slack / Telegram Relay ngay khi có máy <code>OFFLINE</code> hoặc quá tải CPU/RAM/Disk.</li>
+            <li><strong>Lưu vết PostgreSQL + Xuất CSV:</strong> Toàn bộ thời điểm mất kết nối, phục hồi và quá tải được lưu bền vững vào PostgreSQL để xuất báo cáo vào đầu ca trực sáng hôm sau.</li>
+            <li><strong>Chống spam &amp; Tự phục hồi:</strong> Chỉ phát cảnh báo khi chuyển trạng thái, áp dụng hysteresis 5% và Agent tự động kết nối lại theo exponential backoff + jitter.</li>
+          </ul>
+        </div>
+
+        <label class="muted" for="webhookUrlInput" style="display:block;margin-top:12px;">URL Webhook (Discord / Slack / HTTP POST):</label>
+        <input type="url" id="webhookUrlInput" class="input glass-input" style="width:100%;margin-top:6px;" placeholder="https://discord.com/api/webhooks/..." />
+        <div class="muted" id="webhookStatusText" style="margin-top:8px;">Trạng thái: Chưa cấu hình</div>
+
+        <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap;">
+          <button type="button" id="saveWebhookBtn" class="btn glass-btn">Lưu Webhook</button>
+          <button type="button" id="testWebhookBtn" class="btn glass-btn">Lưu &amp; Gửi tin thử</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

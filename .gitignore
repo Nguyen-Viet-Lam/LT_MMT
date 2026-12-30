@@ -1,0 +1,31 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.venv/
+venv/
+
+# Local temp DB files
+data/
+
+# Secrets, env & keys (NEVER commit)
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.crt
+*.p12
+*.pfx
+*credentials*.json
+
+# Docs, reports & markdown files (kept local for LMS, excluded from GitHub)
+docs/
+*.md
+
+# OS / IDE artifacts
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
