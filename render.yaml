@@ -9,7 +9,7 @@ services:
     healthCheckPath: /api/overview
     envVars:
       - key: DEMO_AGENTS
-        value: "4"
+        value: "0"
       - key: AUTH_TOKEN
         generateValue: true
       - key: DATABASE_URL
