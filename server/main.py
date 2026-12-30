@@ -62,8 +62,14 @@ def _list_lan_ips() -> list[str]:
     return ips or ["127.0.0.1"]
 
 
-def _start_demo_agents(count: int, tcp_port: int, udp_port: int, auth_token: str) -> list[Any]:
-    """Start local loopback TCP/UDP virtual agents (used on 24/7 Cloud showcases)."""
+def _start_demo_agents(
+    count: int,
+    tcp_port: int,
+    udp_port: int,
+    auth_token: str,
+    cloud_url: str | None = None,
+) -> list[Any]:
+    """Start local virtual demo agents (used on 24/7 Cloud showcases)."""
     if count <= 0:
         return []
     from agent.agent import LabAgent
@@ -87,6 +93,7 @@ def _start_demo_agents(count: int, tcp_port: int, udp_port: int, auth_token: str
             collector=collector,
             quiet=True,
             auth_token=auth_token or None,
+            cloud_url=cloud_url,
         )
         agent.start()
         agents.append(agent)
@@ -219,12 +226,20 @@ def main(argv: list[str] | None = None) -> int:
         offline_timeout=args.offline_timeout,
         log_packets=not args.quiet_packets,
         auth_token=args.token,
+        enable_sockets=not is_cloud_paas,
     )
     net_server.start()
     network_meta["tcp_port"] = net_server.tcp_port
     network_meta["udp_port"] = net_server.udp_port
 
-    demo_agents = _start_demo_agents(args.demo_agents, net_server.tcp_port, net_server.udp_port, args.token)
+    demo_cloud_url = f"http://127.0.0.1:{web_server.http_port}" if is_cloud_paas else None
+    demo_agents = _start_demo_agents(
+        args.demo_agents,
+        net_server.tcp_port,
+        net_server.udp_port,
+        args.token,
+        cloud_url=demo_cloud_url,
+    )
     db_info = store.get_database_info()
 
     print("=" * 68, flush=True)

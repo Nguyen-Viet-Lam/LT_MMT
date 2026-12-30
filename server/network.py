@@ -43,6 +43,7 @@ class LabMonitorServer:
         offline_timeout: float = DEFAULT_OFFLINE_TIMEOUT,
         log_packets: bool = True,
         auth_token: str | None = None,
+        enable_sockets: bool = True,
     ) -> None:
         self.store = store
         self.bind_host = bind_host
@@ -54,6 +55,7 @@ class LabMonitorServer:
         self.offline_timeout = float(offline_timeout)
         self.log_packets = log_packets
         self.auth_token = (auth_token or "").strip() or None
+        self.enable_sockets = enable_sockets
 
         self._stop_event = threading.Event()
         self._tcp_sock: socket.socket | None = None
@@ -67,29 +69,33 @@ class LabMonitorServer:
         print(f"[{ts}] [{tag}] {message}", flush=True)
 
     def start(self) -> None:
-        """Bind TCP/UDP sockets and start listener and watchdog threads."""
+        """Bind TCP/UDP sockets (unless Cloud HTTP-only) and start listener and watchdog threads."""
         self._stop_event.clear()
+        self._threads = [threading.Thread(target=self._watchdog_loop, name="Server-Watchdog", daemon=True)]
 
-        tcp_sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-        tcp_sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-        tcp_sock.bind((self.bind_host, self.requested_tcp_port))
-        tcp_sock.listen(128)
-        tcp_sock.settimeout(0.5)
-        self._tcp_sock = tcp_sock
-        self.tcp_port = tcp_sock.getsockname()[1]
+        if self.enable_sockets:
+            tcp_sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+            tcp_sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            tcp_sock.bind((self.bind_host, self.requested_tcp_port))
+            tcp_sock.listen(128)
+            tcp_sock.settimeout(0.5)
+            self._tcp_sock = tcp_sock
+            self.tcp_port = tcp_sock.getsockname()[1]
 
-        udp_sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-        udp_sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-        udp_sock.bind((self.bind_host, self.requested_udp_port))
-        udp_sock.settimeout(0.5)
-        self._udp_sock = udp_sock
-        self.udp_port = udp_sock.getsockname()[1]
+            udp_sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+            udp_sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            udp_sock.bind((self.bind_host, self.requested_udp_port))
+            udp_sock.settimeout(0.5)
+            self._udp_sock = udp_sock
+            self.udp_port = udp_sock.getsockname()[1]
 
-        self._threads = [
-            threading.Thread(target=self._tcp_accept_loop, name="Server-TCP-Accept", daemon=True),
-            threading.Thread(target=self._udp_loop, name="Server-UDP-Heartbeat", daemon=True),
-            threading.Thread(target=self._watchdog_loop, name="Server-Watchdog", daemon=True),
-        ]
+            self._threads.extend(
+                [
+                    threading.Thread(target=self._tcp_accept_loop, name="Server-TCP-Accept", daemon=True),
+                    threading.Thread(target=self._udp_loop, name="Server-UDP-Heartbeat", daemon=True),
+                ]
+            )
+
         for t in self._threads:
             t.start()
 
