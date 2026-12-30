@@ -184,9 +184,35 @@ def main(argv: list[str] | None = None) -> int:
         disk_warn=args.disk_warn,
         notifier=notifier,
     )
-    net_server = LabMonitorServer(
+    is_cloud_paas = bool(
+        os.environ.get("RENDER")
+        or os.environ.get("RENDER_EXTERNAL_URL")
+        or os.environ.get("DYNO")
+    )
+    socket_bind_host = "127.0.0.1" if (is_cloud_paas and args.bind == DEFAULT_BIND_HOST) else args.bind
+
+    network_meta: dict[str, Any] = {
+        "lan_ips": lan_ips,
+        "public_url": public_url,
+        "tcp_port": args.tcp_port,
+        "udp_port": args.udp_port,
+        "delayed_timeout": args.delayed_timeout,
+        "offline_timeout": args.offline_timeout,
+        "token_required": bool(args.token.strip()),
+    }
+    web_server = WebDashboardRunner(
         store=store,
         bind_host=args.bind,
+        http_port=args.http_port,
+        network_meta=network_meta,
+        auth_token=args.token,
+    )
+    # Bind HTTP server first so Cloud PaaS port scanners (e.g. Render) always lock onto PORT.
+    web_server.start()
+
+    net_server = LabMonitorServer(
+        store=store,
+        bind_host=socket_bind_host,
         tcp_port=args.tcp_port,
         udp_port=args.udp_port,
         delayed_timeout=args.delayed_timeout,
@@ -195,23 +221,8 @@ def main(argv: list[str] | None = None) -> int:
         auth_token=args.token,
     )
     net_server.start()
-
-    web_server = WebDashboardRunner(
-        store=store,
-        bind_host=args.bind,
-        http_port=args.http_port,
-        network_meta={
-            "lan_ips": lan_ips,
-            "public_url": public_url,
-            "tcp_port": net_server.tcp_port,
-            "udp_port": net_server.udp_port,
-            "delayed_timeout": args.delayed_timeout,
-            "offline_timeout": args.offline_timeout,
-            "token_required": bool(args.token.strip()),
-        },
-        auth_token=args.token,
-    )
-    web_server.start()
+    network_meta["tcp_port"] = net_server.tcp_port
+    network_meta["udp_port"] = net_server.udp_port
 
     demo_agents = _start_demo_agents(args.demo_agents, net_server.tcp_port, net_server.udp_port, args.token)
     db_info = store.get_database_info()

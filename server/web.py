@@ -113,7 +113,8 @@ class DashboardRequestHandler(BaseHTTPRequestHandler):
             for k, v in extra_headers.items():
                 self.send_header(k, v)
         self.end_headers()
-        self.wfile.write(data)
+        if self.command != "HEAD":
+            self.wfile.write(data)
 
     def _client_ip(self) -> str:
         fwd = (self.headers.get("X-Forwarded-For") or "").split(",")[0].strip()
@@ -206,7 +207,8 @@ class DashboardRequestHandler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(content)))
         self.send_header("Cache-Control", "no-store")
         self.end_headers()
-        self.wfile.write(content)
+        if self.command != "HEAD":
+            self.wfile.write(content)
 
     def _serve_sse(self) -> None:
         server: LabHTTPServer = self.server  # type: ignore[assignment]
@@ -259,6 +261,9 @@ class DashboardRequestHandler(BaseHTTPRequestHandler):
         self.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Auth-Token")
         self.send_header("Content-Length", "0")
         self.end_headers()
+
+    def do_HEAD(self) -> None:
+        self.do_GET()
 
     def do_GET(self) -> None:
         server: LabHTTPServer = self.server  # type: ignore[assignment]
