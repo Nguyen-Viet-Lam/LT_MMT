@@ -306,10 +306,10 @@ class DashboardRequestHandler(BaseHTTPRequestHandler):
         if parsed.path == "/api/qr.svg":
             public_url = self._detect_public_url()
             if public_url:
-                default_url = f"{public_url}/test"
+                default_url = f"{public_url}/"
             else:
                 lan_ips = server.network_meta.get("lan_ips") or ["127.0.0.1"]
-                default_url = f"http://{lan_ips[0]}:{server.server_address[1]}/test"
+                default_url = f"http://{lan_ips[0]}:{server.server_address[1]}/"
             target_data = qs.get("data", [default_url])[0] or default_url
             self._serve_qr_svg(target_data)
             return

@@ -739,7 +739,7 @@
       els.qrCustomUrlWrap?.classList.add("hidden");
       if (selected) baseOrigin = selected.replace(/\/+$/, "");
     }
-    const path = els.qrModeSelect.value || "/test";
+    const path = els.qrModeSelect.value || "/";
     const targetUrl = `${baseOrigin}${path}`;
     els.qrTargetUrl.textContent = targetUrl;
     els.qrSvgImage.src = `/api/qr.svg?data=${encodeURIComponent(targetUrl)}`;

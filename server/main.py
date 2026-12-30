@@ -249,7 +249,7 @@ def main(argv: list[str] | None = None) -> int:
     print(f"  UDP Heartbeat Listener: {args.bind}:{net_server.udp_port}", flush=True)
     print(f"  Web Dashboard (Local) : http://127.0.0.1:{web_server.http_port}", flush=True)
     if public_url:
-        print(f"  Public / QR URL       : {public_url}/test", flush=True)
+        print(f"  Public / QR URL       : {public_url}/", flush=True)
     for idx, ip in enumerate(lan_ips):
         label = "Web Dashboard (LAN)  " if idx == 0 else "Web Dashboard (Alt)  "
         print(f"  {label} : http://{ip}:{web_server.http_port}", flush=True)
